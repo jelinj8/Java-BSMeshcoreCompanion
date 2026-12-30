@@ -3,7 +3,7 @@
 #
 # Depends on cz.bliksoft.java:common-java-utils-jfx:0.2-SNAPSHOT (Java-BSToolbox-jfx) and
 # cz.bliksoft.meshcore:meshcore-companion:0.0.2-SNAPSHOT (Java-Meshcore) - both published under
-# this same Bliksoft-public org, so one EXTRA_MAVEN_OWNERS entry covers reading both.
+# this same Bliksoft-public org, so one MAVEN_OWNERS entry covers reading both.
 # cz.bliksoft.java:dependency-management:1.21.1 (import-scope BOM) is a real release version,
 # already published to Maven Central via the existing GitHub+signing pipeline - resolves from
 # Central by default, no extra repository needed for that one.
@@ -22,49 +22,19 @@ jobs:
     runs-on: maven-jdk
     env:
       MAVEN_OPTS: "-Dmaven.repo.local=/tmp/m2-repo"
-      EXTRA_MAVEN_OWNERS: "Bliksoft-public"
+      MAVEN_OWNERS: "Bliksoft-public"
     steps:
       - name: Clone repository
         run: |
           git clone --depth 1 --branch "${{ github.ref_name }}" \
             "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@${{ vars.REGISTRY_URL }}/${{ github.repository }}.git" src
 
+      # Maven Central and the registries of MAVEN_OWNERS, for dependencies and plugins; the script is
+      # in the maven-jdk image. The token is read from MVN_TOKEN.
       - name: Write Maven settings.xml
-        run: |
-          cat > settings.xml <<'PART1'
-          <settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
-            <servers>
-              <server>
-                <id>forgejo-deploy</id>
-                <username>bot</username>
-                <password>${env.MVN_TOKEN}</password>
-              </server>
-          PART1
-
-          for OWNER in $EXTRA_MAVEN_OWNERS; do
-            echo "      <server><id>forgejo-$OWNER</id><username>bot</username><password>\${env.MVN_TOKEN}</password></server>" >> settings.xml
-          done
-
-          cat >> settings.xml <<'PART2'
-            </servers>
-            <profiles>
-              <profile>
-                <id>extra-repos</id>
-                <activation><activeByDefault>true</activeByDefault></activation>
-                <repositories>
-          PART2
-
-          for OWNER in $EXTRA_MAVEN_OWNERS; do
-            echo "          <repository><id>forgejo-$OWNER</id><url>https://${{ vars.REGISTRY_URL }}/api/packages/$OWNER/maven</url></repository>" >> settings.xml
-          done
-
-          cat >> settings.xml <<'PART3'
-                </repositories>
-              </profile>
-            </profiles>
-            <activeProfiles><activeProfile>extra-repos</activeProfile></activeProfiles>
-          </settings>
-          PART3
+        run: forgejo-maven-settings > settings.xml
+        env:
+          REGISTRY_URL: ${{ vars.REGISTRY_URL }}
 
       - name: Build and test
         working-directory: src
