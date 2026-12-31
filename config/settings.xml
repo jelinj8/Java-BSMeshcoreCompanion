@@ -8,5 +8,22 @@
 
 	<file name="services">
 	</file>
+	<file name="core">
+		<file name="ui">
+			<file name="main" type="UIPane">
+				<attribute name="theme" value="dark" />
+			</file>
+		</file>
+		<file name="iconspec">
+			<attribute name="icon-scale" value="1.0" />
+		</file>
+		<!-- radio presets source (default in BSMeshcoreCompanionModule.xml)
+		<file name="radio">
+			<file name="presets">
+				<attribute name="url" value="https://api.meshcore.nz/api/v1/config" />
+			</file>
+		</file>
+		-->
+	</file>
 
 </root>
